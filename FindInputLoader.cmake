@@ -1,0 +1,6 @@
+if(NOT TARGET input_loader)
+  message(STATUS "Configuring Input Loader")
+  list(APPEND CMAKE_MESSAGE_INDENT "  ")
+  mod_add_dependency(input_loader)
+  list(POP_BACK CMAKE_MESSAGE_INDENT)
+endif()

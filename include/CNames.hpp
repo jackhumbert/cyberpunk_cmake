@@ -6,7 +6,7 @@
 class NameRegistry {
 public:
     // 296881534
-    uint32_t FindEntry(uint64_t) const {}
+    uint32_t FindEntry(uint64_t) const;
 
     struct Entry {
         uint64_t hash;

@@ -1,9 +1,9 @@
-include(ResolveDependency)
+mod_default_deps_dir()
 
 if(NOT TARGET RedscriptCAPI)
-  set(RESCRIPT_CAPI_DIR "${PROJECT_SOURCE_DIR}/deps/redscript_capi")
+  set(RESCRIPT_CAPI_DIR "${MOD_DEPS_DIR}/redscript_capi")
 
-  resolve_dependency(deps/redscript_capi)
+  resolve_dependency("${RESCRIPT_CAPI_DIR}")
   add_library(RedscriptCAPI SHARED IMPORTED)
   set_target_properties(RedscriptCAPI PROPERTIES 
     FOLDER "Dependencies" 

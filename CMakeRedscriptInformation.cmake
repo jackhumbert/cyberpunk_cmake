@@ -59,32 +59,7 @@ if(NOT CMAKE_REDSCRIPT_COMPILE_OBJECT)
     )
 endif()
 
-if(NOT CMAKE_Swift_CREATE_STATIC_LIBRARY)
-    if(DEFINED CMAKE_CI_BUILD)
-        set(CMAKE_Swift_CREATE_STATIC_LIBRARY
-            "<CMAKE_COMMAND> -D COMMENT_SLUG=\"//\" -D GLOB_EXT=\"reds\" -D HEADER_FILE=\"${MOD_HEADER_TXT_FILE}\" -D PACKED_FILE=<TARGET> -D SEARCH_FOLDER=${MOD_REDSCRIPT_DIR} -P ${CYBERPUNK_CMAKE_SCRIPTS}/PackFiles.cmake"
-            "<CMAKE_COMMAND> -E copy_if_different <TARGET> ${MOD_GAME_DIR_PACKED_FILE}"
-        )
-    else()
-        set(CMAKE_Swift_CREATE_STATIC_LIBRARY
-            "<CMAKE_REDSCRIPT_COMPILER> lint <INCLUDES> -b \"${CYBERPUNK_2077_REDSCRIPT_BACKUP}\""
-            "<CMAKE_COMMAND> -D COMMENT_SLUG=\"//\" -D GLOB_EXT=\"reds\" -D HEADER_FILE=\"${MOD_HEADER_TXT_FILE}\" -D PACKED_FILE=<TARGET> -D SEARCH_FOLDER=${MOD_REDSCRIPT_DIR} -P ${CYBERPUNK_CMAKE_SCRIPTS}/PackFiles.cmake"
-            "<CMAKE_COMMAND> -E copy_if_different <TARGET> ${MOD_GAME_DIR_PACKED_FILE}"
-        )
-    endif()
-endif()
-
-if(NOT CMAKE_Swift_CREATE_SHARED_MODULE)
-    if(DEFINED CMAKE_CI_BUILD)
-        set(CMAKE_Swift_CREATE_SHARED_MODULE
-            "<CMAKE_COMMAND> -E copy_if_different <SWIFT_SOURCES> ${MOD_GAME_DIR_MODULE_FILE}"
-        )
-    else()
-        set(CMAKE_Swift_CREATE_SHARED_MODULE
-            "<CMAKE_REDSCRIPT_COMPILER> lint -s <SWIFT_SOURCES> <INCLUDES> -b \"${CYBERPUNK_2077_REDSCRIPT_BACKUP}\""
-            "<CMAKE_COMMAND> -E copy_if_different <SWIFT_SOURCES> ${MOD_GAME_DIR_MODULE_FILE}"
-        )
-    endif()
-endif()
+# The rules that pack and lint a mod's redscript (CMAKE_Swift_CREATE_STATIC_LIBRARY / _SHARED_MODULE) name that
+# mod's folders, so configure_redscript sets them in each mod's directory rather than once here.
 
 set(CMAKE_REDSCRIPT_INFORMATION_LOADED 1)

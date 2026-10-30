@@ -1,29 +1,21 @@
-include(FetchContent)
-include(ResolveDependency)
+mod_default_deps_dir()
 
 if(NOT TARGET ArchiveXL)
-  resolve_dependency(deps/archive_xl)
   add_library(ArchiveXL INTERFACE)
-  target_include_directories(ArchiveXL INTERFACE deps/archive_xl/support/red4ext)
+  # only mods with the archive_xl submodule use its headers
+  if(EXISTS "${MOD_DEPS_DIR}/archive_xl")
+    resolve_dependency("${MOD_DEPS_DIR}/archive_xl")
+    target_include_directories(ArchiveXL INTERFACE "${MOD_DEPS_DIR}/archive_xl/support/red4ext")
+  endif()
 endif()
 
-list(APPEND MOD_REQUIREMENTS "ArchiveXL 1.28.0+")
+mod_require(ArchiveXL 1.28.0)
+
+# setting MOD_ARCHIVE_XL_DEPENDENCY_ADDED beforehand skips the download
 if(NOT DEFINED MOD_ARCHIVE_XL_DEPENDENCY_ADDED)
-  if(NOT EXISTS ${MOD_BINARY_DIR}/downloads/archiveXL.zip OR MOD_FORCE_UPDATE_DEPS)
-    file(DOWNLOAD
-      https://api.github.com/repos/psiberx/cp2077-archive-xl/releases
-      ${MOD_BINARY_DIR}/downloads/archiveXL_releases.json
-    )
-    file(READ ${MOD_BINARY_DIR}/downloads/archiveXL_releases.json ARCHIVE_XL_RELEASES)
-    string(JSON ARCHIVE_XL_URL GET "${ARCHIVE_XL_RELEASES}" 0 assets 0 browser_download_url)
-    file(DOWNLOAD
-      ${ARCHIVE_XL_URL}
-      ${MOD_BINARY_DIR}/downloads/archiveXL.zip
-    )
-    file(ARCHIVE_EXTRACT
-        INPUT ${MOD_BINARY_DIR}/downloads/archiveXL.zip
-        DESTINATION ${TOP_MOD_SOURCE_DIR}/game_dir_requirements/
-    )
-  endif()
+  mod_fetch_requirement(ArchiveXL
+    URL https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.28.6/ArchiveXL-1.28.6.zip
+    SHA256 25d0493a1b3e8ec4c26b7144a4d8f1a1def4d6dc840fff94b4c91c908583da09
+  )
   set(MOD_ARCHIVE_XL_DEPENDENCY_ADDED ON)
 endif()

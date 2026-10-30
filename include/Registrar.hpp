@@ -29,20 +29,33 @@ public:
   uintptr_t m_address;
   void *m_hook;
   void **m_original;
+  bool m_attached = false;
+
+  // A refused hook (wrong address after a game patch, or already hooked) stays refused, so retrying forever
+  // froze the game at startup: give up after a few tries and log it instead.
+  static constexpr int AttachAttempts = 3;
 
   virtual void Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) override {
     #ifdef SPDLOG_COMPILED_LIB
       spdlog::info("Attaching {} at 0x{:X}", m_name, m_address);
     #endif
-    while (!aSdk->hooking->Attach(aHandle, RED4EXT_OFFSET_TO_ADDR(this->m_address), this->m_hook, this->m_original)) {
+    for (int attempt = 0; attempt < AttachAttempts && !m_attached; attempt++) {
+      m_attached = aSdk->hooking->Attach(aHandle, RED4EXT_OFFSET_TO_ADDR(this->m_address), this->m_hook, this->m_original);
+    }
+    if (!m_attached) {
       #ifdef SPDLOG_COMPILED_LIB
-        spdlog::info("  trying again");
+        spdlog::error("Could not attach {} at 0x{:X}", m_name, m_address);
+      #else
+        aSdk->logger->ErrorF(aHandle, "Could not attach %s at 0x%llX", m_name.c_str(), static_cast<unsigned long long>(m_address));
       #endif
     }
   };
 
   virtual void Unload(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) override {
-    aSdk->hooking->Detach(aHandle, RED4EXT_OFFSET_TO_ADDR(this->m_address));
+    if (m_attached) {
+      aSdk->hooking->Detach(aHandle, RED4EXT_OFFSET_TO_ADDR(this->m_address));
+      m_attached = false;
+    }
   };
 };
 
@@ -60,15 +73,20 @@ public:
     return s_instance;
   }
 
+  // One instance per module for every phase, so what Load sets up is still there in Unload. Created on first use
+  // (not during static initialisation) and never deleted, as modules need not be safe to destroy at process exit.
+  template <class T> static T *GetModule() {
+    static T *s_module = new T();
+    return s_module;
+  }
+
   template <class T> void registerClass(const std::string &name) {
-    //modules.emplace_back(new T());
-    //s_creators.insert({name, []() -> ModModule * { return new T(); }});
     s_loads.emplace_back(
-        [](const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) -> void { (new T())->Load(aSdk, aHandle); });
+        [](const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) -> void { GetModule<T>()->Load(aSdk, aHandle); });
     s_unloads.emplace_back(
-        [](const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) -> void { (new T())->Unload(aSdk, aHandle); });
-    s_registers.emplace_back([]() -> void { (new T())->RegisterTypes(); });
-    s_postRegisters.emplace_back([]() -> void { (new T())->PostRegisterTypes(); });
+        [](const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) -> void { GetModule<T>()->Unload(aSdk, aHandle); });
+    s_registers.emplace_back([]() -> void { GetModule<T>()->RegisterTypes(); });
+    s_postRegisters.emplace_back([]() -> void { GetModule<T>()->PostRegisterTypes(); });
     //s_registers.insert({name, &T::RegisterTypes});
     //s_postRegisters.insert({name, &T::PostRegisterTypes});
     //s_unloads.insert({name, &T::Unload});

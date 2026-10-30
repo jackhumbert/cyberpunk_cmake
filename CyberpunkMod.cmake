@@ -13,6 +13,9 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 string(TIMESTAMP CURRENT_YEAR "%Y")
 
+include(${CMAKE_CURRENT_LIST_DIR}/Requirements.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/ResolveDependency.cmake)
+
 #[[Configures the main `MOD_SLUG` target - can be passed a number of argument name/value pairs, which sets the MOD_<name> variable:
 * NAME
 * SLUG
@@ -23,11 +26,12 @@ string(TIMESTAMP CURRENT_YEAR "%Y")
 * VERSION
 * LICENSE
 * COPYRIGHT
+* DEPS_DIR - folder holding the dependency submodules the Find modules use (default `deps` in the project)
 ]]
 macro(configure_mod)
   unset(MOD_PREFIX)
   set(CONFIGURE_MOD_OPTIONS NONE)
-  set(CONFIGURE_MOD_ONE_VALUE NAME SLUG DESCRIPTION URL AUTHOR VERSION LICENSE PREFIX COPYRIGHT)
+  set(CONFIGURE_MOD_ONE_VALUE NAME SLUG DESCRIPTION URL AUTHOR VERSION LICENSE PREFIX COPYRIGHT DEPS_DIR)
   set(CONFIGURE_MOD_MULTI_VALUE NONE2)
   cmake_parse_arguments(MOD "${CONFIGURE_MOD_OPTIONS}" "${CONFIGURE_MOD_ONE_VALUE}" "${CONFIGURE_MOD_MULTI_VALUE}" ${ARGN})
 
@@ -58,18 +62,21 @@ macro(configure_mod)
   endif()
 
   if(NOT DEFINED MOD_COPYRIGHT)
-    set(MOD_COPYRIGHT "Copyright (c) 2023 ${MOD_AUTHOR}. All rights reserved.")
+    set(MOD_COPYRIGHT "Copyright (c) ${CURRENT_YEAR} ${MOD_AUTHOR}. All rights reserved.")
+  endif()
+
+  if(NOT DEFINED MOD_DEPS_DIR)
+    set(MOD_DEPS_DIR "${PROJECT_SOURCE_DIR}/deps")
   endif()
 
   if(DEFINED MOD_SOURCE_DIR)
     set(PARENT_MOD_SOURCE_DIR ${MOD_SOURCE_DIR})
     set(TOP_MOD_SOURCE_DIR ${MOD_SOURCE_DIR})
-    file(RELATIVE_PATH MOD_REL_PATH "${MOD_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}")
-    set(MOD_BINARY_DIR ${MOD_BINARY_DIR}/${MOD_REL_PATH})
   else()
     set(TOP_MOD_SOURCE_DIR ${PROJECT_SOURCE_DIR})
-    set(MOD_BINARY_DIR ${PROJECT_BINARY_DIR})
   endif()
+  # for a nested mod, the folder add_subdirectory gave it (within the build even when DEPS_DIR is not in the source)
+  set(MOD_BINARY_DIR ${PROJECT_BINARY_DIR})
 
   set(MOD_SOURCE_DIR "${PROJECT_SOURCE_DIR}")
   set(MOD_TOOLS_DIR ${CYBERPUNK_CMAKE_TOOLS})
@@ -134,7 +141,6 @@ function(process_arg LIST_IN LIST_OUT_STR RELATIVE_PATH)
     set(GLOB "${ARGV3}")
   endif()
   set(LIST_OUT)
-  list(LENGTH LIST_IN LIST_LENGTH)
   foreach(LIST_FILE ${LIST_IN})
     cmake_path(IS_RELATIVE LIST_FILE LIST_FILE_IS_RELATIVE)
     if(LIST_FILE_IS_RELATIVE)
@@ -143,7 +149,7 @@ function(process_arg LIST_IN LIST_OUT_STR RELATIVE_PATH)
       set(WORKING_PATH ${LIST_FILE})
     endif()
     if(IS_DIRECTORY ${WORKING_PATH})
-      file(GLOB_RECURSE WORKING_FILES LIST_DIRECTORIES false ${GLOB})
+      file(GLOB_RECURSE WORKING_FILES LIST_DIRECTORIES false ${WORKING_PATH}/${GLOB})
       foreach(WORKING_FILE ${WORKING_FILES})
         list(APPEND LIST_OUT ${WORKING_FILE})
       endforeach()

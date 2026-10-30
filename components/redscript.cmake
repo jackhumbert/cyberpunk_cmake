@@ -73,6 +73,28 @@ macro(configure_redscript REDSCRIPT_DIR)
 
   enable_language(REDSCRIPT)
 
+  # Set in this mod's directory, not once in CMakeRedscriptInformation: they hold this mod's folders and header,
+  # and a mod nested in another (or a second configure_redscript) would otherwise pack with the first one's.
+  if(DEFINED CMAKE_CI_BUILD)
+    set(CMAKE_Swift_CREATE_STATIC_LIBRARY
+      "<CMAKE_COMMAND> -D COMMENT_SLUG=\"//\" -D GLOB_EXT=\"reds\" -D HEADER_FILE=\"${MOD_HEADER_TXT_FILE}\" -D PACKED_FILE=<TARGET> -D SEARCH_FOLDER=${MOD_REDSCRIPT_DIR} -P ${CYBERPUNK_CMAKE_SCRIPTS}/PackFiles.cmake"
+      "<CMAKE_COMMAND> -E copy_if_different <TARGET> ${MOD_GAME_DIR_PACKED_FILE}"
+    )
+    set(CMAKE_Swift_CREATE_SHARED_MODULE
+      "<CMAKE_COMMAND> -E copy_if_different <SWIFT_SOURCES> ${MOD_GAME_DIR_MODULE_FILE}"
+    )
+  else()
+    set(CMAKE_Swift_CREATE_STATIC_LIBRARY
+      "<CMAKE_REDSCRIPT_COMPILER> lint <INCLUDES> -b \"${CYBERPUNK_2077_REDSCRIPT_BACKUP}\""
+      "<CMAKE_COMMAND> -D COMMENT_SLUG=\"//\" -D GLOB_EXT=\"reds\" -D HEADER_FILE=\"${MOD_HEADER_TXT_FILE}\" -D PACKED_FILE=<TARGET> -D SEARCH_FOLDER=${MOD_REDSCRIPT_DIR} -P ${CYBERPUNK_CMAKE_SCRIPTS}/PackFiles.cmake"
+      "<CMAKE_COMMAND> -E copy_if_different <TARGET> ${MOD_GAME_DIR_PACKED_FILE}"
+    )
+    set(CMAKE_Swift_CREATE_SHARED_MODULE
+      "<CMAKE_REDSCRIPT_COMPILER> lint -s <SWIFT_SOURCES> <INCLUDES> -b \"${CYBERPUNK_2077_REDSCRIPT_BACKUP}\""
+      "<CMAKE_COMMAND> -E copy_if_different <SWIFT_SOURCES> ${MOD_GAME_DIR_MODULE_FILE}"
+    )
+  endif()
+
   # packed.reds file
   add_library(${MOD_SLUG}.packed.reds STATIC ${REDSCRIPT_SOURCE_FILES})
   set_target_properties(${MOD_SLUG}.packed.reds PROPERTIES 
