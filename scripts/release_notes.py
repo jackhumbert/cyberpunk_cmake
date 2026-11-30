@@ -18,6 +18,8 @@ What it writes:
   - GITHUB_OUTPUT (when set, else printed): version (the tag without the v), changelog (one plain line per change,
     for the Nexus Changelogs tab, which shows each line as an entry and renders no markdown) and description (the
     same lines as "* line" for the box under the file on Nexus, cut to fit; it cannot be edited after the upload).
+    The description starts with the game version, from CYBERPUNK_2077_GAME_VERSION (set by the CMake configure
+    step in CI), since the file's display name on Nexus has no versions in it.
 """
 
 import argparse
@@ -83,13 +85,14 @@ def commits(previous, tag):
     return out
 
 
-def description(lines):
-    """The lines as "* line", as many as fit in DESCRIPTION_LIMIT; MORE ends a list that had to be cut."""
+def description(lines, game_version=None):
+    """The game version (when known), then the lines as "* line", as many as fit in DESCRIPTION_LIMIT; MORE ends
+    a list that had to be cut."""
+    kept = [f"For game version {game_version}"] if game_version else []
     items = [f"* {line}" for line in lines]
-    text = "\n".join(items)
+    text = "\n".join(kept + items)
     if len(text) <= DESCRIPTION_LIMIT:
         return text
-    kept = []
     for item in items:
         if len("\n".join(kept + [item, MORE])) > DESCRIPTION_LIMIT:
             break
@@ -150,7 +153,7 @@ def main():
 
     set_output("version", version)
     set_output("changelog", "\n".join(lines))
-    set_output("description", description(lines))
+    set_output("description", description(lines, os.environ.get("CYBERPUNK_2077_GAME_VERSION")))
 
 
 if __name__ == "__main__":
