@@ -9,13 +9,13 @@ if(NOT TARGET TweakXL)
   endif()
 endif()
 
-mod_require(TweakXL 1.12.0)
+mod_require(TweakXL 1.13.0)
 
 # setting MOD_TWEAK_XL_DEPENDENCY_ADDED beforehand skips the download
 if(NOT DEFINED MOD_TWEAK_XL_DEPENDENCY_ADDED)
   mod_fetch_requirement(TweakXL
-    URL https://github.com/psiberx/cp2077-tweak-xl/releases/download/v1.12.0/TweakXL-1.12.0.zip
-    SHA256 a7c39b769e6c51d9f27412a101fb87e6a1fb8452f0e37ee0d1d1f3f44e656fa8
+    URL https://github.com/psiberx/cp2077-tweak-xl/releases/download/v1.13.0/TweakXL-1.13.0.zip
+    SHA256 38f5706fad192d8dcc368b7a78f1f0abb8e5f848ed31cea9313d118ff92947be
   )
   set(MOD_TWEAK_XL_DEPENDENCY_ADDED ON)
 endif()

@@ -91,8 +91,8 @@ They look in `deps/` in the project, or in another folder given with `configure_
 The Find modules add their own minimum versions; a mod adds or raises one with `mod_require`:
 
 ```cmake
-find_package(ArchiveXL)                                         # ArchiveXL 1.28.0+
-mod_require(ArchiveXL 1.28.3 NOTE "optional on game 2.5+")      # ArchiveXL 1.28.3+ (optional on game 2.5+)
+find_package(ArchiveXL)                                         # ArchiveXL 1.29.0+
+mod_require(ArchiveXL 1.29.1 NOTE "optional on game 2.5+")      # ArchiveXL 1.29.1+ (optional on game 2.5+)
 mod_require("Mod Settings" 0.2.23 OPTIONAL)                     # Mod Settings 0.2.23+ (optional)
 ```
 
